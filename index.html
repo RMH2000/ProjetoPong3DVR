@@ -1,0 +1,80 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Pong 3D VR</title>
+    <script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+    <script src="script.js"></script>
+</head>
+<body>
+    <a-scene pong webxr="referenceSpaceType: local-floor">
+
+        <a-light type="ambient" color="#FFFFFF" intensity="0.7"></a-light>
+        <a-light type="directional" position="0 10 5" intensity="0.8"></a-light>
+
+        <a-sky color="#151525"></a-sky>
+
+        <!-- Chão e teto -->
+        <a-box position="0 -0.1 0" width="10" height="0.2" depth="32" color="lightgray"></a-box>
+        <a-box position="0 6 0" width="10" height="0.2" depth="32" color="lightgray"></a-box>
+
+        <!-- Paredes laterais -->
+        <a-box position="-5 3 0" width="0.2" height="6" depth="32" color="gray"></a-box>
+        <a-box position="5 3 0" width="0.2" height="6" depth="32" color="gray"></a-box>
+
+        <!-- Paredes de fundo -->
+        <a-box position="0 3 16" width="10" height="6" depth="0.2" color="blue"></a-box>
+        <a-box position="0 3 -16" width="10" height="6" depth="0.2" color="red"></a-box>
+
+        <!-- Escudo amigo esquerdo -->
+        <a-box id="escudoEsquerdo"
+               position="-1.5 3 10"
+               width="1.2" height="1.6" depth="0.4"
+               color="#102A75"></a-box>
+
+        <!-- Escudo amigo direito -->
+        <a-box id="escudoDireito"
+               position="1.5 3 10"
+               width="1.2" height="1.6" depth="0.4"
+               color="#102A75"></a-box>
+
+        <!-- Escudo adversário -->
+        <a-box id="raqueteAdversaria"
+               position="0 3 -10"
+               width="3" height="1.8" depth="0.4"
+               color="#7A1515"></a-box>
+
+        <!-- Bola -->
+        <a-box id="bola"
+               position="0 3 0"
+               width="0.4" height="0.4" depth="0.4"
+               color="yellow"></a-box>
+
+        <!-- Jogador e controles VR -->
+        <a-entity id="rig" position="0 0 14">
+
+            <a-camera position="0 2.8 0"
+                      wasd-controls="enabled: false"
+                      look-controls>
+
+                <!-- Mensagem presa à câmera -->
+                <a-entity id="mensagem"
+                          text="value: ; align: center; color: #FFFF00; width: 4"
+                          position="0 0 -2"
+                          scale="1.5 1.5 1.5">
+                </a-entity>
+
+            </a-camera>
+
+            <a-entity id="controleEsquerdo"
+                      oculus-touch-controls="hand: left"></a-entity>
+
+            <a-entity id="controleDireito"
+                      oculus-touch-controls="hand: right"></a-entity>
+
+        </a-entity>
+
+    </a-scene>
+</body>
+</html>
