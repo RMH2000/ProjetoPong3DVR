@@ -1,0 +1,50 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Pong 3D</title>
+    <script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+    <script src="script.js"></script>
+</head>
+<body>
+    <a-scene pong>
+        <a-light type="ambient" color="#FFFFFF" intensity="0.7"></a-light>
+        <a-light type="directional" position="0 10 5" intensity="0.8"></a-light>
+
+        <a-sky color="#151525"></a-sky>
+
+        <!-- Chão e teto -->
+        <a-box position="0 -0.1 0" width="10" height="0.2" depth="32" color="lightgray"></a-box>
+        <a-box position="0 6 0" width="10" height="0.2" depth="32" color="lightgray"></a-box>
+
+        <!-- Paredes laterais -->
+        <a-box position="-5 3 0" width="0.2" height="6" depth="32" color="gray"></a-box>
+        <a-box position="5 3 0" width="0.2" height="6" depth="32" color="gray"></a-box>
+
+        <!-- Paredes de fundo -->
+        <a-box position="0 3 16" width="10" height="6" depth="0.2" color="blue"></a-box>
+        <a-box position="0 3 -16" width="10" height="6" depth="0.2" color="red"></a-box>
+
+        <!-- Escudos -->
+        <a-box id="raqueteJogador" position="0 3 10"
+               width="3" height="1.8" depth="0.4" color="#102A75"></a-box>
+
+        <a-box id="raqueteAdversaria" position="0 3 -10"
+               width="3" height="1.8" depth="0.4" color="#7A1515"></a-box>
+
+        <!-- Bola -->
+        <a-box id="bola" position="0 3 0"
+               width="0.4" height="0.4" depth="0.4" color="yellow"></a-box>
+
+        <!-- Câmera -->
+        <a-entity position="0 2.8 14">
+            <a-camera wasd-controls="enabled: false" look-controls></a-camera>
+        </a-entity>
+
+        <!-- Mensagem de resultado com escala dobrada -->
+        <a-text id="mensagem" value="" position="-1 5.3 13.5"
+                color="white" width="5" scale="2 2 2"></a-text>
+    </a-scene>
+</body>
+</html>
