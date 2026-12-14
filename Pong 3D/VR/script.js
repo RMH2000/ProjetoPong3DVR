@@ -24,7 +24,7 @@ AFRAME.registerComponent('pong', {
         ];
 
         // Endereço do servidor Gemini
-        this.API_URL = 'https://SEU-SERVIDOR.onrender.com';
+        this.API_URL = 'https://projetopong3dvr.onrender.com';
 
         // Limites da arena
         this.limiteX = 4.75;

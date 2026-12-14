@@ -17,7 +17,7 @@ AFRAME.registerComponent('pong', {
             document.querySelector('#teto')
         ];
 
-        this.API_URL = 'http://localhost:3000';
+        this.API_URL = 'https://projetopong3dvr.onrender.com';
 
         this.limiteX = 4.75;
         this.limiteYMin = 0.25;
