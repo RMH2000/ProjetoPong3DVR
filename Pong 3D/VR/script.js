@@ -14,8 +14,16 @@ AFRAME.registerComponent('pong', {
         this.adversario = document.querySelector('#raqueteAdversaria');
         this.mensagem = document.querySelector('#mensagem');
 
-        // Endereço do servidor Gemini.
-        // Será preenchido depois da hospedagem.
+        this.paredes = [
+            document.querySelector('#paredeEsquerda'),
+            document.querySelector('#paredeDireita'),
+            document.querySelector('#paredeFundoJogador'),
+            document.querySelector('#paredeFundoIA'),
+            document.querySelector('#chao'),
+            document.querySelector('#teto')
+        ];
+
+        // Endereço do servidor Gemini
         this.API_URL = 'https://SEU-SERVIDOR.onrender.com';
 
         // Limites da arena
@@ -23,39 +31,31 @@ AFRAME.registerComponent('pong', {
         this.limiteYMin = 0.25;
         this.limiteYMax = 5.75;
 
-        // Posição inicial da bola
-        this.posicao = {
-            x: 0,
-            y: 3,
-            z: 0
-        };
+        // Bola
+        this.posicao = { x: 0, y: 3, z: 0 };
 
-        // Velocidade da bola
         this.velocidadeInicial = 5;
         this.velocidade = this.velocidadeInicial;
         this.velocidadeMaxima = 20;
         this.velocidadeMinima = 1;
         this.fatorAceleracao = 1.10;
 
+        this.tamanhoBola = 0.4;
+        this.raioBola = this.tamanhoBola / 2;
+        this.tamanhoParedes = 1;
+
         this.sortearDirecao();
 
-        // Configurações dos escudos amigos
+        // Escudos amigos
         this.larguraEscudo = 1.2;
         this.alturaEscudo = 1.6;
 
-        this.posicaoEscudoEsquerdo = {
-            x: -1.5,
-            y: 3
-        };
-
-        this.posicaoEscudoDireito = {
-            x: 1.5,
-            y: 3
-        };
+        this.posicaoEscudoEsquerdo = { x: -1.5, y: 3 };
+        this.posicaoEscudoDireito = { x: 1.5, y: 3 };
 
         this.atualizarTamanhoEscudos();
 
-        // Controle dos dispositivos
+        // Controles VR
         this.controleEsquerdoConectado = false;
         this.controleDireitoConectado = false;
 
@@ -93,17 +93,14 @@ AFRAME.registerComponent('pong', {
         // Inteligência artificial
         this.velocidadeIA = 7;
 
-        this.posicaoIA = {
-            x: 0,
-            y: 3
-        };
+        this.posicaoIA = { x: 0, y: 3 };
 
         this.bufferIA = 0;
         this.aumentoBufferIA = 0.04;
         this.bufferMaximoIA = 0.8;
 
         this.atrasoBaseIA = 0;
-        this.tempoReacaoIA = 0;
+        this.contadorReacaoIA = 0;
         this.reagindoIA = false;
 
         // Melhor de cinco
@@ -112,8 +109,7 @@ AFRAME.registerComponent('pong', {
         this.rodada = 1;
         this.vitoriasNecessarias = 3;
 
-        // Estados do jogo:
-        // jogando, aguardandoPedido, processandoPedido e fim
+        // Estados do jogo
         this.estado = 'jogando';
 
         // Reconhecimento de voz
@@ -123,6 +119,7 @@ AFRAME.registerComponent('pong', {
 
         this.reconhecimentoDisponivel = !!Reconhecimento;
         this.ouvindo = false;
+        this.reconhecimento = null;
 
         if (this.reconhecimentoDisponivel) {
 
@@ -147,12 +144,14 @@ AFRAME.registerComponent('pong', {
 
                 this.ouvindo = false;
 
-                console.error('Erro no reconhecimento:', evento.error);
+                console.error(
+                    'Erro no reconhecimento:',
+                    evento.error
+                );
 
                 if (this.estado === 'aguardandoPedido') {
-
                     this.mostrarMensagem(
-                        'Não consegui ouvir. Aperte o gatilho e tente novamente.'
+                        'Não consegui ouvir.\nAperte o gatilho e tente novamente.'
                     );
                 }
             };
@@ -162,7 +161,7 @@ AFRAME.registerComponent('pong', {
             };
         }
 
-        // O jogador aperta o gatilho para falar após perder uma rodada.
+        // O jogador aperta um gatilho para falar
         this.controleEsquerdo.addEventListener(
             'triggerdown',
             () => this.iniciarReconhecimento()
@@ -215,29 +214,19 @@ AFRAME.registerComponent('pong', {
 
     atualizarTamanhoEscudos: function () {
 
-        this.escudoEsquerdo.setAttribute(
-            'geometry',
-            'width',
-            this.larguraEscudo
-        );
+        this.escudoEsquerdo.setAttribute('geometry', {
+            primitive: 'box',
+            width: this.larguraEscudo,
+            height: this.alturaEscudo,
+            depth: 0.4
+        });
 
-        this.escudoDireito.setAttribute(
-            'geometry',
-            'width',
-            this.larguraEscudo
-        );
-
-        this.escudoEsquerdo.setAttribute(
-            'geometry',
-            'height',
-            this.alturaEscudo
-        );
-
-        this.escudoDireito.setAttribute(
-            'geometry',
-            'height',
-            this.alturaEscudo
-        );
+        this.escudoDireito.setAttribute('geometry', {
+            primitive: 'box',
+            width: this.larguraEscudo,
+            height: this.alturaEscudo,
+            depth: 0.4
+        });
     },
 
     atualizarEscudos: function () {
@@ -262,7 +251,6 @@ AFRAME.registerComponent('pong', {
             this.posicaoEscudoDireito.y = this.vetorDireito.y;
         }
 
-        // Limites dos escudos
         this.posicaoEscudoEsquerdo.x = Math.max(
             -3.8,
             Math.min(3.8, this.posicaoEscudoEsquerdo.x)
@@ -300,20 +288,20 @@ AFRAME.registerComponent('pong', {
 
         if (this.direcao.z >= 0) {
             this.reagindoIA = false;
-            this.tempoReacaoIA = 0;
+            this.contadorReacaoIA = 0;
             return;
         }
 
         if (!this.reagindoIA) {
+
             this.reagindoIA = true;
-            this.tempoReacaoIA = Math.min(
-                this.atrasoBaseIA + this.bufferIA,
-                2
-            );
+
+            this.contadorReacaoIA =
+                this.atrasoBaseIA + this.bufferIA;
         }
 
-        if (this.tempoReacaoIA > 0) {
-            this.tempoReacaoIA -= dt;
+        if (this.contadorReacaoIA > 0) {
+            this.contadorReacaoIA -= dt;
             return;
         }
 
@@ -327,16 +315,16 @@ AFRAME.registerComponent('pong', {
             this.posicao.x,
             this.direcao.x * this.velocidade,
             tempoImpacto,
-            -this.limiteX + 0.2,
-            this.limiteX - 0.2
+            -this.limiteX + this.raioBola,
+            this.limiteX - this.raioBola
         );
 
         const alvoY = this.preverCoordenada(
             this.posicao.y,
             this.direcao.y * this.velocidade,
             tempoImpacto,
-            this.limiteYMin + 0.2,
-            this.limiteYMax - 0.2
+            this.limiteYMin + this.raioBola,
+            this.limiteYMax - this.raioBola
         );
 
         const diferencaX = alvoX - this.posicaoIA.x;
@@ -354,8 +342,11 @@ AFRAME.registerComponent('pong', {
                 distancia
             );
 
-            this.posicaoIA.x += (diferencaX / distancia) * movimento;
-            this.posicaoIA.y += (diferencaY / distancia) * movimento;
+            this.posicaoIA.x +=
+                (diferencaX / distancia) * movimento;
+
+            this.posicaoIA.y +=
+                (diferencaY / distancia) * movimento;
         }
 
         this.posicaoIA.x = Math.max(
@@ -386,7 +377,8 @@ AFRAME.registerComponent('pong', {
         const tamanho = maximo - minimo;
         const periodo = tamanho * 2;
 
-        let previsao = posicao - minimo + velocidade * tempo;
+        let previsao =
+            posicao - minimo + velocidade * tempo;
 
         previsao = ((previsao % periodo) + periodo) % periodo;
 
@@ -399,7 +391,7 @@ AFRAME.registerComponent('pong', {
 
     movimentarBola: function (dt) {
 
-        const raio = 0.2;
+        const raio = this.raioBola;
 
         this.posicao.x += this.direcao.x * this.velocidade * dt;
         this.posicao.y += this.direcao.y * this.velocidade * dt;
@@ -481,15 +473,19 @@ AFRAME.registerComponent('pong', {
 
         const posicaoRaquete = raquete.getAttribute('position');
 
-        let largura = 1.5 + 0.2;
-        let altura = 0.9 + 0.2;
+        let largura = 1.5 + this.raioBola;
+        let altura = 0.9 + this.raioBola;
 
         if (
             raquete === this.escudoEsquerdo ||
             raquete === this.escudoDireito
         ) {
-            largura = this.larguraEscudo / 2 + 0.2;
-            altura = this.alturaEscudo / 2 + 0.2;
+
+            largura =
+                this.larguraEscudo / 2 + this.raioBola;
+
+            altura =
+                this.alturaEscudo / 2 + this.raioBola;
         }
 
         return (
@@ -502,8 +498,11 @@ AFRAME.registerComponent('pong', {
 
         const posicaoRaquete = raquete.getAttribute('position');
 
-        const desvioX = (this.posicao.x - posicaoRaquete.x) * 0.15;
-        const desvioY = (this.posicao.y - posicaoRaquete.y) * 0.15;
+        const desvioX =
+            (this.posicao.x - posicaoRaquete.x) * 0.15;
+
+        const desvioY =
+            (this.posicao.y - posicaoRaquete.y) * 0.15;
 
         this.direcao.z *= -1;
 
@@ -511,13 +510,13 @@ AFRAME.registerComponent('pong', {
         this.direcao.y += desvioY;
 
         this.normalizarDirecao();
-
         this.alterarVelocidade();
 
         if (
             raquete === this.escudoEsquerdo ||
             raquete === this.escudoDireito
         ) {
+
             this.bufferIA = Math.min(
                 this.bufferIA + this.aumentoBufferIA,
                 this.bufferMaximoIA
@@ -527,7 +526,8 @@ AFRAME.registerComponent('pong', {
 
     alterarVelocidade: function () {
 
-        const variacao = (Math.floor(Math.random() * 16) - 5) / 10;
+        const variacao =
+            (Math.floor(Math.random() * 16) - 5) / 10;
 
         this.velocidade = Math.max(
             this.velocidadeMinima,
@@ -559,9 +559,9 @@ AFRAME.registerComponent('pong', {
         }
 
         const placar =
-            this.vitoriasJogador + ' x ' + this.vitoriasAdversario;
+            this.vitoriasJogador + ' x ' +
+            this.vitoriasAdversario;
 
-        // Verifica se alguém alcançou três vitórias
         if (
             this.vitoriasJogador >= this.vitoriasNecessarias ||
             this.vitoriasAdversario >= this.vitoriasNecessarias
@@ -569,22 +569,28 @@ AFRAME.registerComponent('pong', {
 
             this.estado = 'fim';
 
-            if (this.vitoriasJogador >= this.vitoriasNecessarias) {
+            if (
+                this.vitoriasJogador >= this.vitoriasNecessarias
+            ) {
+
                 this.mostrarMensagem(
                     'VOCÊ VENCEU!\nPlacar: ' + placar
                 );
+
                 this.falar('Você venceu a série!');
+
             } else {
+
                 this.mostrarMensagem(
                     'FIM DE JOGO!\nPlacar: ' + placar
                 );
+
                 this.falar('Fim de jogo. Você perdeu a série.');
             }
 
             return;
         }
 
-        // Se o jogador perdeu, oferece a alteração por voz
         if (resultado === 'derrota') {
 
             this.estado = 'aguardandoPedido';
@@ -644,8 +650,18 @@ AFRAME.registerComponent('pong', {
         });
 
         this.bufferIA = 0;
-        this.tempoReacaoIA = 0;
+        this.contadorReacaoIA = 0;
         this.reagindoIA = false;
+
+        this.posicaoEscudoEsquerdo = {
+            x: -1.5,
+            y: 3
+        };
+
+        this.posicaoEscudoDireito = {
+            x: 1.5,
+            y: 3
+        };
 
         this.escudoEsquerdo.setAttribute('position', {
             x: -1.5,
@@ -697,7 +713,9 @@ AFRAME.registerComponent('pong', {
 
             this.ouvindo = true;
 
-            this.mostrarMensagem('Estou ouvindo. Pode falar.');
+            this.mostrarMensagem(
+                'Estou ouvindo.\nPode falar.'
+            );
 
             this.reconhecimento.start();
 
@@ -705,10 +723,13 @@ AFRAME.registerComponent('pong', {
 
             this.ouvindo = false;
 
-            console.error('Não foi possível iniciar o microfone:', erro);
+            console.error(
+                'Não foi possível iniciar o microfone:',
+                erro
+            );
 
             this.mostrarMensagem(
-                'Não consegui iniciar o microfone. Tente novamente.'
+                'Não consegui iniciar o microfone.\nTente novamente.'
             );
         }
     },
@@ -717,14 +738,18 @@ AFRAME.registerComponent('pong', {
 
         const texto = pedido.toLowerCase();
 
-        // Respostas negativas: continuar sem alterações
+        // Respostas negativas
         if (
             /\b(não|nao|nada|continuar|deixa assim)\b/.test(texto)
         ) {
 
-            this.mostrarMensagem('Nenhuma alteração realizada.');
+            this.mostrarMensagem(
+                'Nenhuma alteração realizada.\nPróxima rodada...'
+            );
 
-            this.falar('Tudo bem. Vamos para a próxima rodada.');
+            this.falar(
+                'Tudo bem. Vamos para a próxima rodada.'
+            );
 
             setTimeout(() => {
                 this.iniciarProximaRodada();
@@ -733,7 +758,7 @@ AFRAME.registerComponent('pong', {
             return;
         }
 
-        // Resposta afirmativa sem especificar a mudança
+        // Resposta afirmativa sem especificar alteração
         if (
             /^(sim|quero|gostaria|pode|claro)[.! ]*$/.test(texto)
         ) {
@@ -769,7 +794,10 @@ AFRAME.registerComponent('pong', {
             );
 
             if (!resposta.ok) {
-                throw new Error('Erro na resposta do servidor.');
+                throw new Error(
+                    'Erro na resposta do servidor: ' +
+                    resposta.status
+                );
             }
 
             const dados = await resposta.json();
@@ -793,7 +821,10 @@ AFRAME.registerComponent('pong', {
 
         } catch (erro) {
 
-            console.error('Erro ao consultar servidor:', erro);
+            console.error(
+                'Erro ao consultar servidor:',
+                erro
+            );
 
             this.estado = 'aguardandoPedido';
 
@@ -810,58 +841,134 @@ AFRAME.registerComponent('pong', {
 
     aplicarAlteracoes: function (alteracoes) {
 
+        if (!alteracoes) return;
+
+        // Velocidade da bola
         if (
             typeof alteracoes.velocidadeBola === 'number' &&
             alteracoes.velocidadeBola >= 1 &&
             alteracoes.velocidadeBola <= 20
         ) {
 
-            this.velocidadeInicial = alteracoes.velocidadeBola;
-            this.velocidade = alteracoes.velocidadeBola;
+            this.velocidadeInicial =
+                alteracoes.velocidadeBola;
+
+            this.velocidade =
+                alteracoes.velocidadeBola;
         }
 
+        // Tamanho da bola
+        if (
+            typeof alteracoes.tamanhoBola === 'number' &&
+            alteracoes.tamanhoBola >= 0.2 &&
+            alteracoes.tamanhoBola <= 1.2
+        ) {
+
+            this.tamanhoBola = alteracoes.tamanhoBola;
+            this.raioBola = this.tamanhoBola / 2;
+
+            this.bola.setAttribute('geometry', {
+                primitive: 'box',
+                width: this.tamanhoBola,
+                height: this.tamanhoBola,
+                depth: this.tamanhoBola
+            });
+        }
+
+        // Tamanho das paredes
+        if (
+            typeof alteracoes.tamanhoParedes === 'number' &&
+            alteracoes.tamanhoParedes >= 0.5 &&
+            alteracoes.tamanhoParedes <= 2
+        ) {
+
+            this.tamanhoParedes =
+                alteracoes.tamanhoParedes;
+
+            this.paredes.forEach(parede => {
+
+                if (parede) {
+                    parede.setAttribute('scale', {
+                        x: this.tamanhoParedes,
+                        y: this.tamanhoParedes,
+                        z: this.tamanhoParedes
+                    });
+                }
+            });
+        }
+
+        // Largura dos escudos
         if (
             typeof alteracoes.larguraEscudo === 'number' &&
             alteracoes.larguraEscudo >= 0.5 &&
             alteracoes.larguraEscudo <= 4
         ) {
 
-            this.larguraEscudo = alteracoes.larguraEscudo;
+            this.larguraEscudo =
+                alteracoes.larguraEscudo;
+
             this.atualizarTamanhoEscudos();
         }
 
+        // Altura dos escudos
         if (
             typeof alteracoes.alturaEscudo === 'number' &&
             alteracoes.alturaEscudo >= 0.5 &&
             alteracoes.alturaEscudo <= 3
         ) {
 
-            this.alturaEscudo = alteracoes.alturaEscudo;
+            this.alturaEscudo =
+                alteracoes.alturaEscudo;
+
             this.atualizarTamanhoEscudos();
         }
 
+        // Velocidade da IA
         if (
             typeof alteracoes.velocidadeIA === 'number' &&
             alteracoes.velocidadeIA >= 1 &&
             alteracoes.velocidadeIA <= 15
         ) {
 
-            this.velocidadeIA = alteracoes.velocidadeIA;
+            this.velocidadeIA =
+                alteracoes.velocidadeIA;
         }
 
+        // Tempo de reação da IA
         if (
             typeof alteracoes.tempoReacaoIA === 'number' &&
             alteracoes.tempoReacaoIA >= 0 &&
             alteracoes.tempoReacaoIA <= 2
         ) {
 
-            this.atrasoBaseIA = alteracoes.tempoReacaoIA;
+            this.atrasoBaseIA =
+                alteracoes.tempoReacaoIA;
+        }
+
+        // Buffer máximo da IA
+        if (
+            typeof alteracoes.bufferMaximoIA === 'number' &&
+            alteracoes.bufferMaximoIA >= 0 &&
+            alteracoes.bufferMaximoIA <= 2
+        ) {
+
+            this.bufferMaximoIA =
+                alteracoes.bufferMaximoIA;
+
+            this.bufferIA = Math.min(
+                this.bufferIA,
+                this.bufferMaximoIA
+            );
         }
     },
 
     mostrarMensagem: function (texto) {
 
-        this.mensagem.setAttribute('text', 'value', texto);
+        this.mensagem.setAttribute(
+            'text',
+            'value',
+            texto
+        );
     },
 
     falar: function (texto) {
@@ -876,6 +983,57 @@ AFRAME.registerComponent('pong', {
         fala.rate = 1;
 
         window.speechSynthesis.speak(fala);
+    },
+
+    remove: function () {
+
+        if (this.reconhecimento) {
+            this.reconhecimento.abort();
+        }
+
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+        }
+    }
+
+});
+
+AFRAME.registerComponent('painel-temporario', {
+
+    init: function () {
+
+        this.painel = this.el.parentElement;
+        this.temporizador = null;
+
+        this.painel.setAttribute('visible', false);
+
+        this.observador = new MutationObserver(() => {
+
+            this.painel.setAttribute('visible', true);
+
+            clearTimeout(this.temporizador);
+
+            this.temporizador = setTimeout(() => {
+                this.painel.setAttribute('visible', false);
+            }, 2500);
+
+        });
+
+        this.observador.observe(this.el, {
+            attributes: true,
+            attributeFilter: ['value', 'text']
+        });
+
+    },
+
+    remove: function () {
+
+        clearTimeout(this.temporizador);
+
+        if (this.observador) {
+            this.observador.disconnect();
+        }
+
     }
 
 });

@@ -16,16 +16,31 @@
         <a-sky color="#151525"></a-sky>
 
         <!-- Chão e teto -->
-        <a-box position="0 -0.1 0" width="10" height="0.2" depth="32" color="lightgray"></a-box>
-        <a-box position="0 6 0" width="10" height="0.2" depth="32" color="lightgray"></a-box>
+        <a-box id="chao" position="0 -0.1 0"
+               width="10" height="0.2" depth="32"
+               color="lightgray"></a-box>
+
+        <a-box id="teto" position="0 6 0"
+               width="10" height="0.2" depth="32"
+               color="lightgray"></a-box>
 
         <!-- Paredes laterais -->
-        <a-box position="-5 3 0" width="0.2" height="6" depth="32" color="gray"></a-box>
-        <a-box position="5 3 0" width="0.2" height="6" depth="32" color="gray"></a-box>
+        <a-box id="paredeEsquerda" position="-5 3 0"
+               width="0.2" height="6" depth="32"
+               color="gray"></a-box>
+
+        <a-box id="paredeDireita" position="5 3 0"
+               width="0.2" height="6" depth="32"
+               color="gray"></a-box>
 
         <!-- Paredes de fundo -->
-        <a-box position="0 3 16" width="10" height="6" depth="0.2" color="blue"></a-box>
-        <a-box position="0 3 -16" width="10" height="6" depth="0.2" color="red"></a-box>
+        <a-box id="paredeFundoJogador" position="0 3 16"
+               width="10" height="6" depth="0.2"
+               color="blue"></a-box>
+
+        <a-box id="paredeFundoIA" position="0 3 -16"
+               width="10" height="6" depth="0.2"
+               color="red"></a-box>
 
         <!-- Escudo amigo esquerdo -->
         <a-box id="escudoEsquerdo"
@@ -58,11 +73,24 @@
                       wasd-controls="enabled: false"
                       look-controls>
 
-                <!-- Mensagem presa à câmera -->
-                <a-entity id="mensagem"
-                          text="value: ; align: center; color: #FFFF00; width: 4"
-                          position="0 0 -2"
-                          scale="1.5 1.5 1.5">
+                <!-- Painel de ajuda preso à câmera -->
+                <a-entity id="painelAjuda" position="0 0 -2">
+
+                    <a-plane
+                        position="0 0 0"
+                        width="2.8"
+                        height="1.5"
+                        material="color: #101525; opacity: 0.92; transparent: true; side: double">
+                    </a-plane>
+
+                    <a-text
+                        id="mensagem"
+                        painel-temporario
+                        value="PONG 3D VR&#10;Rodada 1 de 5"
+                        position="0 0 0.01"
+                        text="color: #FFFFFF; align: center; anchor: center; baseline: center; width: 2.5; wrapCount: 38; lineHeight: 55">
+                    </a-text>
+
                 </a-entity>
 
             </a-camera>
